@@ -7,10 +7,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import com.example.deadline.model.Reminder
 import com.example.deadline.data.ReminderStorage
+import com.example.deadline.service.NotificationScheduler
 
 class ReminderViewModel(
     application: Application
 ) : AndroidViewModel(application) {
+
+    private val context = application.applicationContext
 
     private val storage = ReminderStorage(application)
 
@@ -21,6 +24,26 @@ class ReminderViewModel(
 
     val reminders = _reminders.asStateFlow()
 
+    init {
+        restoreNotifications()
+    }
+
+    private fun restoreNotifications() {
+
+        _reminders.value.forEach { reminder ->
+
+            NotificationScheduler.cancel(
+                context,
+                reminder.id
+            )
+
+            NotificationScheduler.schedule(
+                context,
+                reminder
+            )
+        }
+    }
+
     fun addReminder(reminder: Reminder) {
 
         _reminders.update { list ->
@@ -28,9 +51,19 @@ class ReminderViewModel(
         }
 
         saveReminders()
+
+        NotificationScheduler.schedule(
+            context,
+            reminder
+        )
     }
 
     fun updateReminder(reminder: Reminder) {
+
+        NotificationScheduler.cancel(
+            context,
+            reminder.id
+        )
 
         _reminders.update { list ->
             list.map {
@@ -39,9 +72,19 @@ class ReminderViewModel(
         }
 
         saveReminders()
+
+        NotificationScheduler.schedule(
+            context,
+            reminder
+        )
     }
 
     fun removeReminder(id: String) {
+
+        NotificationScheduler.cancel(
+            context,
+            id
+        )
 
         _reminders.update { list ->
             list.filter { it.id != id }
