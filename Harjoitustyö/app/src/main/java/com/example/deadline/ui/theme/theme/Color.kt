@@ -1,4 +1,4 @@
-package com.example.deadline.ui.theme.theme
+package com.example.deadline.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
@@ -13,3 +13,9 @@ val TextWhite = Color(0xFFF5F5F5)
 val TextGray = Color(0xFFA0A0A0)
 
 val ErrorRed = Color(0xFFEF4444)
+
+// Kategoriavärit
+val SchoolBlue = Color(0xFF4DA3FF)
+val WorkPurple = Color(0xFFB388FF)
+val HomeGreen = Color(0xFF66BB6A)
+val OtherOrange = Color(0xFFFFB74D)

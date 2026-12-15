@@ -13,8 +13,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.deadline.model.Category
 import com.example.deadline.model.Reminder
+import com.example.deadline.ui.theme.BackgroundBlack
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -23,82 +25,27 @@ fun CreateReminderScreen(
     onSave: (Reminder) -> Unit,
     existingReminder: Reminder? = null
 ) {
-    var title by remember(existingReminder) {
-        mutableStateOf(existingReminder?.title ?: "")
-    }
-
-    var description by remember(existingReminder) {
-        mutableStateOf(existingReminder?.description ?: "")
-    }
-
-    var category by remember(existingReminder) {
-        mutableStateOf(
-            existingReminder?.category ?: Category.OTHER
-        )
-    }
-
-    var categoryExpanded by remember {
-        mutableStateOf(false)
-    }
-
+    var title by remember(existingReminder) { mutableStateOf(existingReminder?.title ?: "") }
+    var description by remember(existingReminder) { mutableStateOf(existingReminder?.description ?: "") }
+    var category by remember(existingReminder) { mutableStateOf(existingReminder?.category ?: Category.OTHER) }
+    var categoryExpanded by remember { mutableStateOf(false) }
     var firstReminder by remember(existingReminder) {
-        mutableStateOf(
-            existingReminder?.firstReminder
-                ?: LocalDateTime.now()
-                    .plusHours(1)
-                    .withSecond(0)
-                    .withNano(0)
-        )
+        mutableStateOf(existingReminder?.firstReminder ?: LocalDateTime.now().plusHours(1).withSecond(0).withNano(0))
     }
-
-    var hasDeadline by remember(existingReminder) {
-        mutableStateOf(existingReminder?.deadline != null)
-    }
-
+    var hasDeadline by remember(existingReminder) { mutableStateOf(existingReminder?.deadline != null) }
     var deadline by remember(existingReminder) {
-        mutableStateOf(
-            existingReminder?.deadline
-                ?: LocalDateTime.now()
-                    .plusDays(1)
-                    .withSecond(0)
-                    .withNano(0)
-        )
+        mutableStateOf(existingReminder?.deadline ?: LocalDateTime.now().plusDays(1).withSecond(0).withNano(0))
     }
+    var automaticReminders by remember(existingReminder) { mutableStateOf(existingReminder?.automaticReminders ?: false) }
 
-    var automaticReminders by remember(existingReminder) {
-        mutableStateOf(
-            existingReminder?.automaticReminders ?: false
-        )
-    }
-
-    val validReminder =
-        firstReminder.isAfter(LocalDateTime.now()) ||
-                existingReminder?.firstReminder == firstReminder
-
-    val validDeadline =
-        !hasDeadline || deadline.isAfter(firstReminder)
+    val validReminder = firstReminder.isAfter(LocalDateTime.now()) || existingReminder?.firstReminder == firstReminder
+    val validDeadline = !hasDeadline || deadline.isAfter(firstReminder)
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        if (existingReminder == null) {
-                            "Uusi muistutus"
-                        } else {
-                            "Muokkaa muistutusta"
-                        }
-                    )
-                },
-                navigationIcon = {
-                    TextButton(onClick = onBack) {
-                        Text("←")
-                    }
-                }
-            )
-        }
+        containerColor = BackgroundBlack,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = { DeadlineTopBar(if (existingReminder == null) "Uusi muistutus" else "Muokkaa muistutusta", onBack) }
     ) { padding ->
-
         Column(
             modifier = Modifier
                 .padding(padding)
@@ -107,7 +54,6 @@ fun CreateReminderScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-
             OutlinedTextField(
                 value = title,
                 onValueChange = { title = it },
@@ -118,36 +64,30 @@ fun CreateReminderScreen(
 
             ExposedDropdownMenuBox(
                 expanded = categoryExpanded,
-                onExpandedChange = {
-                    categoryExpanded = !categoryExpanded
-                }
+                onExpandedChange = { categoryExpanded = it }
             ) {
                 OutlinedTextField(
                     value = category.label,
                     onValueChange = {},
                     readOnly = true,
                     label = { Text("Kategoria") },
-                    trailingIcon = {
-                        ExposedDropdownMenuDefaults
-                            .TrailingIcon(categoryExpanded)
-                    },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(categoryExpanded) },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = getCategoryColor(category),
+                        unfocusedTextColor = getCategoryColor(category)
+                    ),
                     modifier = Modifier
-                        .menuAnchor(
-                            ExposedDropdownMenuAnchorType
-                                .PrimaryNotEditable
-                        )
+                        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                         .fillMaxWidth()
                 )
 
                 ExposedDropdownMenu(
                     expanded = categoryExpanded,
-                    onDismissRequest = {
-                        categoryExpanded = false
-                    }
+                    onDismissRequest = { categoryExpanded = false }
                 ) {
                     Category.entries.forEach { item ->
                         DropdownMenuItem(
-                            text = { Text(item.label) },
+                            text = { Text(item.label, color = getCategoryColor(item)) },
                             onClick = {
                                 category = item
                                 categoryExpanded = false
@@ -160,9 +100,7 @@ fun CreateReminderScreen(
             OutlinedTextField(
                 value = description,
                 onValueChange = { description = it },
-                label = {
-                    Text("Kuvaus (valinnainen)")
-                },
+                label = { Text("Kuvaus (valinnainen)") },
                 minLines = 3,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -170,9 +108,7 @@ fun CreateReminderScreen(
             DateTimeSelector(
                 label = "Ensimmäinen muistutus",
                 value = firstReminder,
-                onValueChange = {
-                    firstReminder = it
-                }
+                onValueChange = { firstReminder = it }
             )
 
             if (!validReminder) {
@@ -184,35 +120,26 @@ fun CreateReminderScreen(
 
             HorizontalDivider()
 
-            // Deadlinen käyttöönotto
-
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text("Aseta deadline")
-
                 Switch(
                     checked = hasDeadline,
                     onCheckedChange = {
                         hasDeadline = it
-
-                        if (!it) {
-                            automaticReminders = false
-                        }
+                        if (!it) automaticReminders = false
                     }
                 )
             }
 
             if (hasDeadline) {
-
                 DateTimeSelector(
                     label = "Deadline",
                     value = deadline,
-                    onValueChange = {
-                        deadline = it
-                    }
+                    onValueChange = { deadline = it }
                 )
 
                 if (!validDeadline) {
@@ -221,8 +148,6 @@ fun CreateReminderScreen(
                         color = MaterialTheme.colorScheme.error
                     )
                 }
-
-                // Automaattisten muistutusten käyttöönotto
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -233,16 +158,11 @@ fun CreateReminderScreen(
                         text = "Automaattiset muistutukset",
                         modifier = Modifier.weight(1f)
                     )
-
                     Switch(
                         checked = automaticReminders,
-                        onCheckedChange = {
-                            automaticReminders = it
-                        }
+                        onCheckedChange = { automaticReminders = it }
                     )
                 }
-
-                // Automaattisten muistutusten esikatselu
 
                 if (automaticReminders && validDeadline) {
                     AutomaticRemindersPreview(
@@ -254,36 +174,20 @@ fun CreateReminderScreen(
 
             HorizontalDivider()
 
-            // Muistutuksen tallentaminen
-
             Button(
                 onClick = {
                     val reminder = Reminder(
-                        id = existingReminder?.id
-                            ?: java.util.UUID.randomUUID().toString(),
-
+                        id = existingReminder?.id ?: UUID.randomUUID().toString(),
                         title = title.trim(),
                         category = category,
-                        description = description.trim()
-                            .ifBlank { null },
-
+                        description = description.trim().ifBlank { null },
                         firstReminder = firstReminder,
-
-                        deadline = if (hasDeadline) {
-                            deadline
-                        } else {
-                            null
-                        },
-
-                        automaticReminders =
-                            hasDeadline && automaticReminders
+                        deadline = if (hasDeadline) deadline else null,
+                        automaticReminders = hasDeadline && automaticReminders
                     )
-
                     onSave(reminder)
                 },
-                enabled = title.isNotBlank() &&
-                        validReminder &&
-                        validDeadline,
+                enabled = title.isNotBlank() && validReminder && validDeadline,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Tallenna")
@@ -292,9 +196,6 @@ fun CreateReminderScreen(
     }
 }
 
-
-// Päivämäärän ja kellonajan valitsin
-
 @Composable
 fun DateTimeSelector(
     label: String,
@@ -302,27 +203,18 @@ fun DateTimeSelector(
     onValueChange: (LocalDateTime) -> Unit
 ) {
     val context = LocalContext.current
+    val formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")
 
-    val formatter = DateTimeFormatter.ofPattern(
-        "dd.MM.yyyy HH:mm"
-    )
-
-    Column(
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(label)
-
         OutlinedButton(
             onClick = {
-
                 DatePickerDialog(
                     context,
                     { _, year, month, day ->
-
                         TimePickerDialog(
                             context,
                             { _, hour, minute ->
-
                                 onValueChange(
                                     LocalDateTime.of(
                                         year,
@@ -350,18 +242,12 @@ fun DateTimeSelector(
     }
 }
 
-
-// Automaattisten muistutusten esikatselu
-
 @Composable
 fun AutomaticRemindersPreview(
     deadline: LocalDateTime,
     firstReminder: LocalDateTime
 ) {
-    val formatter = DateTimeFormatter.ofPattern(
-        "dd.MM.yyyy HH:mm"
-    )
-
+    val formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")
     val now = LocalDateTime.now()
 
     val reminderTimes = listOf(
@@ -372,13 +258,10 @@ fun AutomaticRemindersPreview(
         "3 tuntia ennen" to deadline.minusHours(3),
         "1 tunti ennen" to deadline.minusHours(1)
     ).filter {
-        it.second.isAfter(now) &&
-                it.second != firstReminder
+        it.second.isAfter(now) && it.second != firstReminder
     }
 
-    Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = "Ajastettavat muistutukset",
             style = MaterialTheme.typography.titleMedium,
@@ -393,10 +276,7 @@ fun AutomaticRemindersPreview(
         }
 
         reminderTimes.forEach { (label, time) ->
-
-            OutlinedCard(
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier.padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -405,7 +285,6 @@ fun AutomaticRemindersPreview(
                         text = label,
                         color = MaterialTheme.colorScheme.primary
                     )
-
                     Text(
                         text = time.format(formatter),
                         style = MaterialTheme.typography.bodyMedium

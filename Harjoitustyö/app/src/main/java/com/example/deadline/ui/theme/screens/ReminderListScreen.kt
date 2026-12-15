@@ -1,16 +1,19 @@
-package com.example.deadline.ui.screens
+package com.example.deadline.ui.theme.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.example.deadline.model.Category
 import com.example.deadline.model.Reminder
+import com.example.deadline.ui.theme.*
 import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -20,91 +23,56 @@ fun ReminderListScreen(
     onCreateReminder: () -> Unit,
     onOpenReminder: (String) -> Unit
 ) {
-    var selectedCategory by remember {
-        mutableStateOf<Category?>(null)
-    }
-
+    var selectedCategory by remember { mutableStateOf<Category?>(null) }
     val filteredReminders = reminders.filter {
-        selectedCategory == null ||
-                it.category == selectedCategory
+        selectedCategory == null || it.category == selectedCategory
     }
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Deadline") }
-            )
-        },
+        containerColor = BackgroundBlack,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = { DeadlineTopBar("Deadline") },
         floatingActionButton = {
             FloatingActionButton(
                 onClick = onCreateReminder,
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary
             ) {
-                Text(
-                    "+",
-                    style = MaterialTheme.typography.headlineMedium
-                )
+                Text("+", style = MaterialTheme.typography.headlineMedium)
             }
         }
     ) { padding ->
-
         Column(
             modifier = Modifier
                 .padding(padding)
-                .padding(16.dp)
                 .fillMaxSize()
+                .padding(12.dp)
         ) {
-
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 item {
-                    FilterChip(
-                        selected = selectedCategory == null,
-                        onClick = { selectedCategory = null },
-                        label = { Text("Kaikki") }
-                    )
+                    CategoryChip("Kaikki", OutlineOrange, selectedCategory == null) {
+                        selectedCategory = null
+                    }
                 }
-
                 items(Category.entries) { category ->
-                    FilterChip(
-                        selected = selectedCategory == category,
-                        onClick = {
-                            selectedCategory = category
-                        },
-                        label = { Text(category.label) }
-                    )
+                    CategoryChip(category.label, getCategoryColor(category), selectedCategory == category) {
+                        selectedCategory = category
+                    }
                 }
             }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
+            Spacer(Modifier.height(16.dp))
             if (filteredReminders.isEmpty()) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "Ei muistutuksia",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text("Ei muistutuksia", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             } else {
                 LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(bottom = 80.dp)
                 ) {
-                    items(
-                        items = filteredReminders,
-                        key = { it.id }
-                    ) { reminder ->
-
-                        ReminderCard(
-                            reminder = reminder,
-                            onClick = {
-                                onOpenReminder(reminder.id)
-                            }
-                        )
+                    items(filteredReminders, key = { it.id }) { reminder ->
+                        ReminderCard(reminder) { onOpenReminder(reminder.id) }
                     }
                 }
             }
@@ -113,17 +81,40 @@ fun ReminderListScreen(
 }
 
 @Composable
+private fun CategoryChip(label: String, color: Color, selected: Boolean, onClick: () -> Unit) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(label, color = color) },
+        colors = FilterChipDefaults.filterChipColors(
+            containerColor = BackgroundBlack,
+            selectedContainerColor = color.copy(alpha = 0.15f)
+        ),
+        border = FilterChipDefaults.filterChipBorder(
+            enabled = true,
+            selected = selected,
+            borderColor = color,
+            selectedBorderColor = color,
+            borderWidth = 1.dp,
+            selectedBorderWidth = 2.dp
+        )
+    )
+}
+
+@Composable
 fun ReminderCard(
     reminder: Reminder,
     onClick: () -> Unit
 ) {
-    val formatter = DateTimeFormatter.ofPattern(
-        "dd.MM.yyyy HH:mm"
-    )
+    val formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")
 
     OutlinedCard(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
+        border = BorderStroke(
+            1.5.dp,
+            getCategoryColor(reminder.category)
+        )
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -131,7 +122,7 @@ fun ReminderCard(
         ) {
             Text(
                 text = reminder.category.label,
-                color = MaterialTheme.colorScheme.primary
+                color = getCategoryColor(reminder.category)
             )
 
             Text(
@@ -140,9 +131,7 @@ fun ReminderCard(
             )
 
             Text(
-                text = "Muistutus: ${
-                    reminder.firstReminder.format(formatter)
-                }",
+                text = "Muistutus: ${reminder.firstReminder.format(formatter)}",
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 

@@ -5,8 +5,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import com.example.deadline.ui.screens.*
-import com.example.deadline.ui.theme.screens.CreateReminderScreen
+import com.example.deadline.ui.theme.screens.*
 import com.example.deadline.viewmodel.ReminderViewModel
 
 @Composable
@@ -16,8 +15,7 @@ fun AppNavigation() {
 
     val reminderViewModel: ReminderViewModel = viewModel()
 
-    val reminders by
-    reminderViewModel.reminders.collectAsState()
+    val reminders by reminderViewModel.reminders.collectAsState()
 
     NavHost(
         navController = navController,
