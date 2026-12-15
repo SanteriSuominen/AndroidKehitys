@@ -1,24 +1,33 @@
-package com.example.deadline.ui.theme.screens
+package com.example.deadline.ui.screens
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.deadline.model.Category
+import com.example.deadline.model.Reminder
+import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReminderListScreen(
+    reminders: List<Reminder>,
     onCreateReminder: () -> Unit,
-    onOpenReminder: () -> Unit
+    onOpenReminder: (String) -> Unit
 ) {
     var selectedCategory by remember {
-        mutableStateOf("Kaikki")
+        mutableStateOf<Category?>(null)
     }
 
-    val categories = listOf(
-        "Kaikki", "Koulu", "Työ", "Koti", "Muu"
-    )
+    val filteredReminders = reminders.filter {
+        selectedCategory == null ||
+                it.category == selectedCategory
+    }
 
     Scaffold(
         topBar = {
@@ -32,7 +41,10 @@ fun ReminderListScreen(
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary
             ) {
-                Text("+", style = MaterialTheme.typography.headlineMedium)
+                Text(
+                    "+",
+                    style = MaterialTheme.typography.headlineMedium
+                )
             }
         }
     ) { padding ->
@@ -43,34 +55,101 @@ fun ReminderListScreen(
                 .padding(16.dp)
                 .fillMaxSize()
         ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                categories.forEach { category ->
+                item {
+                    FilterChip(
+                        selected = selectedCategory == null,
+                        onClick = { selectedCategory = null },
+                        label = { Text("Kaikki") }
+                    )
+                }
+
+                items(Category.entries) { category ->
                     FilterChip(
                         selected = selectedCategory == category,
                         onClick = {
                             selectedCategory = category
                         },
-                        label = { Text(category) }
+                        label = { Text(category.label) }
                     )
                 }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            OutlinedCard(
-                onClick = onOpenReminder,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
+            if (filteredReminders.isEmpty()) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
                     Text(
-                        text = "Koulu",
-                        color = MaterialTheme.colorScheme.primary
+                        text = "Ei muistutuksia",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Text("Palauta harjoitustyö")
-                    Text("17.12.2026")
                 }
+            } else {
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(
+                        items = filteredReminders,
+                        key = { it.id }
+                    ) { reminder ->
+
+                        ReminderCard(
+                            reminder = reminder,
+                            onClick = {
+                                onOpenReminder(reminder.id)
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ReminderCard(
+    reminder: Reminder,
+    onClick: () -> Unit
+) {
+    val formatter = DateTimeFormatter.ofPattern(
+        "dd.MM.yyyy HH:mm"
+    )
+
+    OutlinedCard(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                text = reminder.category.label,
+                color = MaterialTheme.colorScheme.primary
+            )
+
+            Text(
+                text = reminder.title,
+                style = MaterialTheme.typography.titleLarge
+            )
+
+            Text(
+                text = "Muistutus: ${
+                    reminder.firstReminder.format(formatter)
+                }",
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            reminder.deadline?.let {
+                Text(
+                    text = "Deadline: ${it.format(formatter)}"
+                )
             }
         }
     }
