@@ -1,4 +1,4 @@
-package com.example.deadline.ui.screens
+package com.example.deadline.ui.theme.screens
 
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
@@ -78,8 +78,6 @@ fun CreateReminderScreen(
     val validDeadline =
         !hasDeadline || deadline.isAfter(firstReminder)
 
-
-
     Scaffold(
         topBar = {
             TopAppBar(
@@ -91,6 +89,11 @@ fun CreateReminderScreen(
                             "Muokkaa muistutusta"
                         }
                     )
+                },
+                navigationIcon = {
+                    TextButton(onClick = onBack) {
+                        Text("←")
+                    }
                 }
             )
         }
@@ -181,6 +184,8 @@ fun CreateReminderScreen(
 
             HorizontalDivider()
 
+            // Deadlinen käyttöönotto
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -217,6 +222,8 @@ fun CreateReminderScreen(
                     )
                 }
 
+                // Automaattisten muistutusten käyttöönotto
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -234,7 +241,20 @@ fun CreateReminderScreen(
                         }
                     )
                 }
+
+                // Automaattisten muistutusten esikatselu
+
+                if (automaticReminders && validDeadline) {
+                    AutomaticRemindersPreview(
+                        deadline = deadline,
+                        firstReminder = firstReminder
+                    )
+                }
             }
+
+            HorizontalDivider()
+
+            // Muistutuksen tallentaminen
 
             Button(
                 onClick = {
@@ -244,7 +264,9 @@ fun CreateReminderScreen(
 
                         title = title.trim(),
                         category = category,
-                        description = description.trim().ifBlank { null },
+                        description = description.trim()
+                            .ifBlank { null },
+
                         firstReminder = firstReminder,
 
                         deadline = if (hasDeadline) {
@@ -269,6 +291,9 @@ fun CreateReminderScreen(
         }
     }
 }
+
+
+// Päivämäärän ja kellonajan valitsin
 
 @Composable
 fun DateTimeSelector(
@@ -321,6 +346,72 @@ fun DateTimeSelector(
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(value.format(formatter))
+        }
+    }
+}
+
+
+// Automaattisten muistutusten esikatselu
+
+@Composable
+fun AutomaticRemindersPreview(
+    deadline: LocalDateTime,
+    firstReminder: LocalDateTime
+) {
+    val formatter = DateTimeFormatter.ofPattern(
+        "dd.MM.yyyy HH:mm"
+    )
+
+    val now = LocalDateTime.now()
+
+    val reminderTimes = listOf(
+        "5 päivää ennen" to deadline.minusDays(5),
+        "3 päivää ennen" to deadline.minusDays(3),
+        "1 päivä ennen" to deadline.minusDays(1),
+        "5 tuntia ennen" to deadline.minusHours(5),
+        "3 tuntia ennen" to deadline.minusHours(3),
+        "1 tunti ennen" to deadline.minusHours(1)
+    ).filter {
+        it.second.isAfter(now) &&
+                it.second != firstReminder
+    }
+
+    Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = "Ajastettavat muistutukset",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.primary
+        )
+
+        if (reminderTimes.isEmpty()) {
+            Text(
+                text = "Ei tulevia automaattisia muistutuksia",
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        reminderTimes.forEach { (label, time) ->
+
+            OutlinedCard(
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = label,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+
+                    Text(
+                        text = time.format(formatter),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
         }
     }
 }

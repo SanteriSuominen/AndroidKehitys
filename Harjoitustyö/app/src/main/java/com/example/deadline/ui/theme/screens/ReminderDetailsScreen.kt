@@ -7,6 +7,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.deadline.service.ReminderScheduler
 import com.example.deadline.model.Reminder
 import java.time.format.DateTimeFormatter
 
@@ -21,6 +22,9 @@ fun ReminderDetailsScreen(
     val formatter = DateTimeFormatter.ofPattern(
         "dd.MM.yyyy HH:mm"
     )
+
+    val upcomingReminders =
+        ReminderScheduler.getReminderTimes(reminder)
 
     var showConfirmDialog by remember {
         mutableStateOf(false)
@@ -88,12 +92,45 @@ fun ReminderDetailsScreen(
 
             HorizontalDivider()
 
+            // Tulevat muistutukset
+
+            Text(
+                text = "Tulevat muistutukset",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
+
+            if (upcomingReminders.isEmpty()) {
+                Text(
+                    text = "Ei tulevia muistutuksia",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                upcomingReminders.forEach { time ->
+
+                    OutlinedCard(
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = time.format(formatter),
+                            modifier = Modifier.padding(12.dp)
+                        )
+                    }
+                }
+            }
+
+            HorizontalDivider()
+
+            // Muokkaaminen
+
             OutlinedButton(
                 onClick = onEdit,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Muokkaa")
             }
+
+            // Poistaminen
 
             Button(
                 onClick = {
