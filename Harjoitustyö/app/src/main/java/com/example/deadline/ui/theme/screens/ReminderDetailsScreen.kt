@@ -1,17 +1,31 @@
-package com.example.deadline.ui.theme.screens
+package com.example.deadline.ui.screens
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.deadline.model.Reminder
+import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReminderDetailsScreen(
+    reminder: Reminder,
     onBack: () -> Unit,
-    onEdit: () -> Unit
+    onEdit: () -> Unit,
+    onComplete: () -> Unit
 ) {
+    val formatter = DateTimeFormatter.ofPattern(
+        "dd.MM.yyyy HH:mm"
+    )
+
+    var showConfirmDialog by remember {
+        mutableStateOf(false)
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -28,26 +42,51 @@ fun ReminderDetailsScreen(
         Column(
             modifier = Modifier
                 .padding(padding)
-                .padding(16.dp)
-                .fillMaxSize(),
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text(
-                text = "Koulu",
+                text = reminder.category.label,
                 color = MaterialTheme.colorScheme.primary
             )
 
             Text(
-                text = "Palauta harjoitustyö",
+                text = reminder.title,
                 style = MaterialTheme.typography.headlineMedium
             )
 
-            Text("Palauta lähdekoodi ja oppimispäiväkirja.")
+            reminder.description?.let {
+                Text(it)
+            }
+
+            HorizontalDivider()
+
+            Text("Ensimmäinen muistutus")
+
+            Text(
+                reminder.firstReminder.format(formatter)
+            )
 
             HorizontalDivider()
 
             Text("Deadline")
-            Text("17.12.2026 klo 23:59")
+
+            Text(
+                reminder.deadline?.format(formatter)
+                    ?: "Ei deadlinea"
+            )
+
+            Text(
+                if (reminder.automaticReminders) {
+                    "Automaattiset muistutukset käytössä"
+                } else {
+                    "Automaattiset muistutukset pois käytöstä"
+                }
+            )
+
+            HorizontalDivider()
 
             OutlinedButton(
                 onClick = onEdit,
@@ -57,11 +96,46 @@ fun ReminderDetailsScreen(
             }
 
             Button(
-                onClick = onBack,
+                onClick = {
+                    showConfirmDialog = true
+                },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Merkitse käsitellyksi")
             }
         }
+    }
+
+    if (showConfirmDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                showConfirmDialog = false
+            },
+            title = {
+                Text("Merkitse käsitellyksi?")
+            },
+            text = {
+                Text("Muistutus poistetaan pysyvästi.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showConfirmDialog = false
+                        onComplete()
+                    }
+                ) {
+                    Text("Vahvista")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showConfirmDialog = false
+                    }
+                ) {
+                    Text("Peruuta")
+                }
+            }
+        )
     }
 }

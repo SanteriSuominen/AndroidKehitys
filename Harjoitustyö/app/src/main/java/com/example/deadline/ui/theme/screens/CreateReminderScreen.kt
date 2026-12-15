@@ -20,59 +20,77 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun CreateReminderScreen(
     onBack: () -> Unit,
-    onSave: (Reminder) -> Unit
+    onSave: (Reminder) -> Unit,
+    existingReminder: Reminder? = null
 ) {
-    var title by remember { mutableStateOf("") }
-    var description by remember { mutableStateOf("") }
+    var title by remember(existingReminder) {
+        mutableStateOf(existingReminder?.title ?: "")
+    }
 
-    var category by remember {
-        mutableStateOf(Category.OTHER)
+    var description by remember(existingReminder) {
+        mutableStateOf(existingReminder?.description ?: "")
+    }
+
+    var category by remember(existingReminder) {
+        mutableStateOf(
+            existingReminder?.category ?: Category.OTHER
+        )
     }
 
     var categoryExpanded by remember {
         mutableStateOf(false)
     }
 
-    var firstReminder by remember {
+    var firstReminder by remember(existingReminder) {
         mutableStateOf(
-            LocalDateTime.now()
-                .plusHours(1)
-                .withSecond(0)
-                .withNano(0)
+            existingReminder?.firstReminder
+                ?: LocalDateTime.now()
+                    .plusHours(1)
+                    .withSecond(0)
+                    .withNano(0)
         )
     }
 
-    var hasDeadline by remember {
-        mutableStateOf(false)
+    var hasDeadline by remember(existingReminder) {
+        mutableStateOf(existingReminder?.deadline != null)
     }
 
-    var deadline by remember {
+    var deadline by remember(existingReminder) {
         mutableStateOf(
-            LocalDateTime.now()
-                .plusDays(1)
-                .withSecond(0)
-                .withNano(0)
+            existingReminder?.deadline
+                ?: LocalDateTime.now()
+                    .plusDays(1)
+                    .withSecond(0)
+                    .withNano(0)
         )
     }
 
-    var automaticReminders by remember {
-        mutableStateOf(false)
+    var automaticReminders by remember(existingReminder) {
+        mutableStateOf(
+            existingReminder?.automaticReminders ?: false
+        )
     }
 
     val validReminder =
-        firstReminder.isAfter(LocalDateTime.now())
+        firstReminder.isAfter(LocalDateTime.now()) ||
+                existingReminder?.firstReminder == firstReminder
 
     val validDeadline =
         !hasDeadline || deadline.isAfter(firstReminder)
 
+
+
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Uusi muistutus") },
-                navigationIcon = {
-                    TextButton(onClick = onBack) {
-                        Text("←")
-                    }
+                title = {
+                    Text(
+                        if (existingReminder == null) {
+                            "Uusi muistutus"
+                        } else {
+                            "Muokkaa muistutusta"
+                        }
+                    )
                 }
             )
         }
@@ -221,16 +239,20 @@ fun CreateReminderScreen(
             Button(
                 onClick = {
                     val reminder = Reminder(
+                        id = existingReminder?.id
+                            ?: java.util.UUID.randomUUID().toString(),
+
                         title = title.trim(),
                         category = category,
-                        description = description.trim()
-                            .ifBlank { null },
+                        description = description.trim().ifBlank { null },
                         firstReminder = firstReminder,
+
                         deadline = if (hasDeadline) {
                             deadline
                         } else {
                             null
                         },
+
                         automaticReminders =
                             hasDeadline && automaticReminders
                     )
